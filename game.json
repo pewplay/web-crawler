@@ -1,9 +1,9 @@
 {
   "$schema": "https://raw.githubusercontent.com/pewplay/pewplay/main/schema/game.schema.json",
   "title": "Web Crawler",
-  "description": "Guide a little spider bot through twelve laser-guarded server rooms to fetch a missing web page in this free neon game in your browser.",
-  "about": "Somewhere deep inside the network, a web page has gone missing. You are the crawler sent to fetch it: a round little spider bot with a coral scarf, eight busy legs and a star on its antenna, crawling up a neon server corridor guarded by twelve intrusion-prevention rooms.\n\nEvery room is a different hand-made trap, and every trap has its own shape so you can read it at a glance: spinning fan beams with triangle tips, dashed expanding rings, striped sliding bars, a dotted sine wave with a moving gap, orbiting diamonds, blinking beams that flash a dashed warning before they fire, and pulsing dot grids. Watch the rhythm, wait for the opening, and slip through. A silk dash makes you fast and untouchable for a blink when a gap is closing.\n\nCrossing a green checkpoint gate saves your place, so a laser zap only sends you back to the start of the room. Data shards and rare star shards along the way pay bonus points, and finishing fast pays a time bonus. Gentle mode slows every trap down, Classic is the standard crawl, and Overdrive runs the traps hot for one and a half times the score. Your run, best score and best time are saved in your browser.",
-  "howToPlay": "Move the spider bot up the corridor with the arrow keys, WASD, or by dragging anywhere to steer with a floating joystick. Press Space (or the Dash button) for a silk dash: a short burst of speed during which lasers cannot touch you, then it recharges. Cross each green checkpoint gate to save your place; touching a laser zaps you back to the last gate and costs points. Collect data shards and stars for bonus points, clear all twelve rooms, and reach the glowing missing page at the top.",
+  "description": "Guide a little coral spider bot through twelve laser-guarded server rooms to fetch a missing web page in this free game in your browser.",
+  "about": "Somewhere deep inside the network, a web page has gone missing. You are the crawler sent to fetch it: a round little coral spider bot with a teal scarf, eight busy legs and a star on its antenna, crawling up a teal server corridor guarded by twelve intrusion-prevention rooms.\n\nEvery room is a different hand-made trap, and every trap has its own shape so you can read it at a glance: spinning fan beams with triangle tips, dashed expanding rings, striped sliding bars, a dotted sine wave with a moving gap, orbiting diamonds, blinking beams that flash a dashed warning before they fire, and pulsing dot grids. Watch the rhythm, wait for the opening, and slip through. A silk dash makes you fast and untouchable for a blink when a gap is closing.\n\nCrossing a green checkpoint gate saves your place, so a laser zap only sends you back to the start of the room. Data shards and rare star shards along the way pay bonus points, and finishing fast pays a time bonus. Gentle mode slows every trap down, Classic is the standard crawl, and Overdrive runs the traps hot for one and a half times the score. Your run, best score and best time are saved in your browser.",
+  "howToPlay": "Move the spider bot up the corridor with the arrow keys, WASD, or by dragging anywhere to steer with a floating joystick. Press Space, double-click, or tap the DASH button on touch screens for a silk dash: a short burst of speed during which lasers cannot touch you, then it recharges (watch the silk-dash meter at the bottom). Cross each green checkpoint gate to save your place; touching a laser zaps you back to the last gate and costs points. Collect data shards and stars for bonus points, clear all twelve rooms, and reach the glowing missing page at the top. The red button at the top right switches to fullscreen.",
   "controls": [
     {
       "input": "Arrow keys / WASD",
@@ -14,12 +14,16 @@
       "action": "Steer with a floating joystick"
     },
     {
-      "input": "Space / Shift / Dash button",
+      "input": "Space / Shift / double-click / DASH button (touch)",
       "action": "Silk dash: fast and untouchable for a blink"
     },
     {
       "input": "Esc / P / Pause button",
       "action": "Pause or resume"
+    },
+    {
+      "input": "Red button (top right)",
+      "action": "Fullscreen on or off"
     },
     {
       "input": "M or speaker button",
@@ -41,7 +45,7 @@
     },
     {
       "question": "Can I play Web Crawler on a phone or tablet?",
-      "answer": "Yes. Press anywhere and drag to steer with the floating joystick, and tap the Dash button for a silk dash. The corridor fits portrait and landscape screens."
+      "answer": "Yes. Press anywhere and drag to steer with the floating joystick, and tap the DASH button for a silk dash. The corridor fits portrait and landscape screens, and the red button at the top right switches to fullscreen."
     },
     {
       "question": "What happens when a laser zaps me?",
@@ -60,7 +64,7 @@
   "tags": [
     "spider",
     "lasers",
-    "neon",
+    "server",
     "precision",
     "checkpoint",
     "dash"

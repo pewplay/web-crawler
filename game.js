@@ -1,12 +1,17 @@
 /* Web Crawler — an original PewPlay game.
-   A little spider bot crawls up a neon server corridor through twelve
-   laser-guarded rooms to fetch a missing page. Everything (code, art,
-   sounds, texts, room layouts) was written from scratch for PewPlay. */
+   A little coral spider bot crawls up a teal server corridor through
+   twelve laser-guarded rooms to fetch a missing page. Zero bars:
+   mode panel top-left, big score top-centre, red fullscreen +
+   pause/sound top-right (fullscreen also in the menu), silk-dash
+   meter bottom-centre, ghost DASH button on touch only. Everything
+   (code, art, sounds, texts, room layouts) was written from scratch
+   for PewPlay. */
 (function () {
   'use strict';
 
   /* ---------- constants ---------- */
-  var W = 720, VIEW_H = 960;
+  var W = 720;
+  var viewW = 720, viewH = 960, viewS = 1, viewPxW = 720, viewPxH = 960, dpr = 1;
   var WALL_L = 70, WALL_R = 650;           // corridor walls (x)
   var ROOM_H = 620, ROOMS = 12;
   var PAD_B = 260, PAD_T = 320;            // start hall / goal hall heights
@@ -25,7 +30,7 @@
      top edge; the entry gate is at the room's bottom edge. Every trap type
      has its own shape and pattern, not just its own colour:
        fan   solid coral beams with triangle tips, spinning
-       rings dashed violet circles expanding from a hub
+       rings dashed sky-blue circles expanding from a hub
        bar   striped teal block sliding side to side
        wave  dotted amber sine beam with a moving gap
        orbs  hollow teal diamonds orbiting a hub
@@ -108,16 +113,33 @@
   function $(id) { return document.getElementById(id); }
   var canvas = $('game'), ctx = canvas.getContext('2d');
   var els = {
-    play: $('play'), start: $('start'), overlay: $('overlay'), banner: $('banner'),
-    room: $('stat-room'), score: $('stat-score'), shards: $('stat-shards'),
-    time: $('stat-time'), zaps: $('stat-zaps'), log: $('log'),
-    dashFill: $('dash-fill'), btnDash: $('btn-dash'),
+    start: $('start'), overlay: $('overlay'), banner: $('banner'),
+    hudMode: $('hud-mode'), hudModeName: $('hud-mode-name'), hudModeSub: $('hud-mode-sub'),
+    scoreboard: $('scoreboard'), sbScore: $('sb-score'), sbSub: $('sb-sub'),
+    log: $('log'), dashBox: $('dash-box'),
+    dashFill: $('dash-fill'), btnDash: $('btn-dash'), btnPause: $('btn-pause'),
     btnPlay: $('btn-play'), btnContinue: $('btn-continue'), record: $('record'),
     ovTitle: $('ov-title'), ovName: $('ov-name'), ovText: $('ov-text'),
     ovStats: $('ov-stats'), ovMain: $('ov-main'), ovAlt: $('ov-alt'), ovMenu: $('ov-menu'),
     btnSound: $('btn-sound')
   };
   var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  /* full-bleed canvas: the 720-wide corridor always fits across;
+     wider screens see server racks at the sides, taller screens see
+     more rooms above and below. Gameplay coordinates never change. */
+  function resize() {
+    var w = window.innerWidth || 720, h = window.innerHeight || 960;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    viewPxW = w; viewPxH = h;
+    viewS = Math.min(w / W, h / 560);
+    viewW = w / viewS; viewH = h / viewS;
+    canvas.width = Math.round(w * dpr); canvas.height = Math.round(h * dpr);
+    canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
+    camY = clampCam(camY);
+    draw();
+  }
+  window.addEventListener('resize', resize);
 
   /* ---------- storage ---------- */
   var LS = 'web-crawler:';
@@ -173,7 +195,7 @@
   var room = 1, score = 0, zaps = 0, elapsed = 0, trapTime = 0;
   var collected = {};             // pickup id -> true
   var dashCd = 0, dashLeft = 0, dashDir = { x: 0, y: -1 }, invuln = 0;
-  var camY = TOTAL_H - VIEW_H, shake = 0, bannerTimer = 0, zapFlash = 0;
+  var camY = TOTAL_H - viewH, shake = 0, bannerTimer = 0, zapFlash = 0;
   var particles = [], floaters = [];
   var keys = {}, joy = null;      // joystick {ax, ay, dx, dy} in canvas coords
   var lastRoomAnnounced = 0;
@@ -318,9 +340,14 @@
     els.record.textContent = parts.length ? parts.join('   ·   ') :
       'No completed crawl yet. The missing page is waiting at the top.';
   }
+  function showHud(on) {
+    [els.hudMode, els.scoreboard, els.log, els.dashBox, els.btnDash, els.btnPause]
+      .forEach(function (el) { el.classList.toggle('hidden', !on); });
+    if (!on) els.banner.classList.add('hidden');
+  }
   function showStart() {
     state = 'start';
-    els.play.classList.add('hidden');
+    showHud(false);
     els.overlay.classList.add('hidden');
     els.start.classList.remove('hidden');
     refreshStart();
@@ -346,28 +373,28 @@
     }
     player.x = checkpoint.x; player.y = checkpoint.y;
     player.vx = 0; player.vy = 0; player.face = -Math.PI / 2;
-    camY = clampCam(player.y - VIEW_H * 0.58);
+    camY = clampCam(player.y - viewH * 0.58);
     state = 'playing';
     els.start.classList.add('hidden');
     els.overlay.classList.add('hidden');
-    els.play.classList.remove('hidden');
+    showHud(true);
     log(resume ? 'Welcome back, crawler. Room ' + room + ' of 12.' :
       'Room 1 — ' + ROOM_DEFS[0].name + '. Watch the fan, slip through.');
     updateHud();
     saveRun();
   }
-  function clampCam(y) { return Math.max(0, Math.min(TOTAL_H - VIEW_H, y)); }
+  function clampCam(y) { return Math.max(0, Math.min(TOTAL_H - viewH, y)); }
 
   function updateHud() {
-    els.room.textContent = Math.min(ROOMS, room) + '/' + ROOMS;
-    els.score.textContent = score;
-    els.shards.textContent = shardCount() + '/' + TOTAL_SHARDS;
-    els.time.textContent = fmtTime(elapsed);
-    els.zaps.textContent = zaps;
+    els.hudModeName.textContent = modeCfg().label;
+    els.hudModeSub.textContent = 'Room ' + Math.min(ROOMS, room) + ' — ' + ROOM_DEFS[Math.min(ROOMS, room) - 1].name;
+    els.sbScore.textContent = score;
+    els.sbSub.innerHTML = 'Room <b>' + Math.min(ROOMS, room) + '/' + ROOMS + '</b> · ◆ <b>' +
+      shardCount() + '/' + TOTAL_SHARDS + '</b> · <b>' + fmtTime(elapsed) + '</b> · ✕ <b>' + zaps + '</b>';
     var frac = dashCd <= 0 ? 1 : 1 - dashCd / modeCfg().dashCd;
     els.dashFill.style.width = Math.round(frac * 100) + '%';
-    els.dashFill.style.background = frac >= 1 ? '#2ee6c8' : '#7c5cfc';
-    els.btnDash.disabled = state !== 'playing' || dashCd > 0;
+    els.dashFill.style.background = frac >= 1 ? '#2ee6c8' : '#ffb020';
+    els.btnDash.classList.toggle('cooling', dashCd > 0);
   }
 
   /* ---------- panels ---------- */
@@ -543,7 +570,7 @@
     /* lasers */
     if (invuln <= 0 && hazardAt(player.x, player.y, trapTime)) { zap(); return; }
 
-    camY = clampCam(player.y - VIEW_H * 0.58);
+    camY = clampCam(player.y - viewH * 0.58);
     updateHud();
   }
 
@@ -552,10 +579,12 @@
     return document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
   }
   var PAL = {
-    dark:  { bg: '#10142e', floor: '#161c3d', grid: '#232a52', wall: '#39406e', wallEdge: '#7c5cfc',
-             text: '#aeb8e8', gate: '#2ee6c8', gateDim: '#1d5c50', block: '#2a3160', blockEdge: '#4a549c' },
-    light: { bg: '#dfe4f5', floor: '#eef1fc', grid: '#c3cbec', wall: '#8b96c9', wallEdge: '#6a4af0',
-             text: '#3c4470', gate: '#0a9b7d', gateDim: '#9fd8cb', block: '#c9d1f2', blockEdge: '#8b96c9' }
+    dark:  { bg: '#0a2225', floor: '#123a3d', grid: '#1d4f4f', wall: '#1a4a4d', wallEdge: '#2ee6c8',
+             text: '#bfe3d8', gate: '#2ee6c8', gateDim: '#1d5c50', block: '#1d4f4f', blockEdge: '#2e7a72',
+             rack: '#0d2b2e', rackEdge: '#1d4f4f' },
+    light: { bg: '#e9dcbc', floor: '#fbf5e6', grid: '#e3d5b8', wall: '#d9c9a3', wallEdge: '#0e7c6b',
+             text: '#5d7370', gate: '#0a9b7d', gateDim: '#9fd8cb', block: '#e9dcbc', blockEdge: '#b8a67e',
+             rack: '#f3ead8', rackEdge: '#d9c9a3' }
   };
   function drawSpider(x, y, face, scale, ghost) {
     ctx.save();
@@ -573,12 +602,12 @@
       }
     }
     var body = ctx.createRadialGradient(-5, -7, 3, 0, 0, 19);
-    body.addColorStop(0, '#a78bfa'); body.addColorStop(1, '#6a4af0');
+    body.addColorStop(0, '#ffb59f'); body.addColorStop(1, '#ff6b5e');
     ctx.fillStyle = body;
     ctx.beginPath(); ctx.arc(0, 0, 17, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = '#4c2fb8'; ctx.lineWidth = 2; ctx.stroke();
-    /* coral scarf */
-    ctx.fillStyle = '#ff6b5e';
+    ctx.strokeStyle = '#c7431f'; ctx.lineWidth = 2; ctx.stroke();
+    /* teal scarf */
+    ctx.fillStyle = '#0e7c6b';
     ctx.beginPath();
     ctx.moveTo(-13, 9); ctx.quadraticCurveTo(0, 17, 13, 9);
     ctx.lineTo(9, 21); ctx.quadraticCurveTo(0, 26, -9, 21);
@@ -624,7 +653,7 @@
         ctx.beginPath(); ctx.moveTo(13, 0); ctx.lineTo(-6, -8); ctx.lineTo(-6, 8); ctx.closePath(); ctx.fill();
         ctx.restore();
       }
-      ctx.fillStyle = '#39406e';
+      ctx.fillStyle = '#1a4a4d';
       ctx.beginPath(); ctx.arc(trap.x, cy, 15, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#ff5470';
       ctx.beginPath(); ctx.arc(trap.x, cy, 7, 0, Math.PI * 2); ctx.fill();
@@ -633,14 +662,14 @@
       for (var k = 0; k < 2; k++) {
         var frac = ((tt / trap.period + trap.phase + k * 0.5) % 1 + 1) % 1;
         var rr = 24 + frac * (trap.maxR - 24);
-        ctx.strokeStyle = 'rgba(177,140,255,' + (0.95 - frac * 0.55) + ')';
+        ctx.strokeStyle = 'rgba(110,198,232,' + (0.95 - frac * 0.55) + ')';
         ctx.lineWidth = 8; ctx.setLineDash([16, 11]);
         ctx.beginPath(); ctx.arc(trap.x, cy2, rr, 0, Math.PI * 2); ctx.stroke();
         ctx.setLineDash([]);
       }
-      ctx.fillStyle = '#39406e';
+      ctx.fillStyle = '#1a4a4d';
       ctx.beginPath(); ctx.arc(trap.x, cy2, 14, 0, Math.PI * 2); ctx.fill();
-      ctx.strokeStyle = '#b18cff'; ctx.lineWidth = 4;
+      ctx.strokeStyle = '#6ec6e8'; ctx.lineWidth = 4;
       ctx.beginPath(); ctx.arc(trap.x, cy2, 8, 0, Math.PI * 2); ctx.stroke();
     } else if (trap.type === 'bar') {
       var bx = 360 + Math.sin(tt * trap.speed + trap.phase) * trap.amp, by = top + trap.y;
@@ -698,7 +727,7 @@
         ctx.beginPath(); ctx.arc(0, 0, 5.5, 0, Math.PI * 2); ctx.fill();
         ctx.restore();
       }
-      ctx.fillStyle = '#39406e';
+      ctx.fillStyle = '#1a4a4d';
       ctx.beginPath(); ctx.arc(trap.x, cy3, 14, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#2ee6c8';
       ctx.beginPath(); ctx.arc(trap.x, cy3, 6, 0, Math.PI * 2); ctx.fill();
@@ -706,7 +735,7 @@
       var ph = blinkPhase(trap, tt);
       var y1 = top + trap.y, y2 = y1 + trap.dir * trap.len;
       /* emitters */
-      ctx.fillStyle = '#39406e';
+      ctx.fillStyle = '#1a4a4d';
       ctx.fillRect(trap.x - 17, y1 - 13, 34, 26);
       ctx.fillRect(trap.x - 17, y2 - 13, 34, 26);
       ctx.fillStyle = ph === 'on' ? '#ff5470' : (ph === 'warn' ? '#ffb020' : '#5a628f');
@@ -737,17 +766,49 @@
       });
     }
   }
+  function drawRacks(pal, viewTop, viewBot) {
+    /* server racks filling the sides on wide screens */
+    var x0 = 360 - viewW / 2, x1 = 360 + viewW / 2;
+    ctx.fillStyle = pal.bg; ctx.fillRect(x0, viewTop, viewW, viewBot - viewTop);
+    [[x0, 0], [W, x1]].forEach(function (side) {
+      var sx = side[0], ex = side[1];
+      if (ex - sx < 24) return;
+      for (var ry = Math.floor(viewTop / 150) * 150; ry < viewBot; ry += 150) {
+        ctx.fillStyle = pal.rack;
+        ctx.fillRect(sx + 14, ry + 12, ex - sx - 28, 126);
+        ctx.strokeStyle = pal.rackEdge; ctx.lineWidth = 3;
+        ctx.strokeRect(sx + 14, ry + 12, ex - sx - 28, 126);
+        for (var row = 0; row < 4; row++) {
+          ctx.strokeStyle = pal.grid; ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(sx + 26, ry + 42 + row * 26); ctx.lineTo(ex - 26, ry + 42 + row * 26);
+          ctx.stroke();
+          for (var col = 0; col < 6; col++) {
+            var lx = sx + 36 + col * Math.max(22, (ex - sx - 80) / 5);
+            if (lx > ex - 34) break;
+            var hash = Math.abs(Math.sin(ry * 0.37 + row * 12.9 + col * 78.2)) ;
+            var on = hash > 0.35 && (reducedMotion || Math.sin(trapTime * 2 + hash * 20) > -0.4);
+            ctx.fillStyle = on ? (hash > 0.85 ? '#ffb020' : '#2ee6c8') : pal.grid;
+            ctx.beginPath(); ctx.arc(lx, ry + 30 + row * 26, 4, 0, Math.PI * 2); ctx.fill();
+          }
+        }
+      }
+    });
+  }
   function draw() {
     var pal = PAL[theme()];
     var tt = trapTime * modeCfg().trapSpeed;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, viewPxW, viewPxH);
     ctx.save();
-    ctx.fillStyle = pal.bg; ctx.fillRect(0, 0, W, VIEW_H);
+    ctx.translate(viewPxW / 2, 0); ctx.scale(viewS, viewS); ctx.translate(-360, 0);
     var shX = 0, shY = 0;
     if (shake > 0 && !reducedMotion) {
       shX = (Math.random() - 0.5) * shake; shY = (Math.random() - 0.5) * shake;
     }
     ctx.translate(shX, -camY + shY);
-    var viewTop = camY - 40, viewBot = camY + VIEW_H + 40;
+    var viewTop = camY - 40, viewBot = camY + viewH + 40;
+    drawRacks(pal, viewTop, viewBot);
 
     /* floor + circuit grid */
     ctx.fillStyle = pal.floor;
@@ -763,7 +824,7 @@
       var top = roomTop(r), bot = roomBottom(r);
       if (bot < viewTop || top > viewBot) continue;
       if (r % 2 === 0) {
-        ctx.fillStyle = theme() === 'light' ? 'rgba(106,74,240,0.05)' : 'rgba(124,92,252,0.06)';
+        ctx.fillStyle = theme() === 'light' ? 'rgba(14,124,107,0.06)' : 'rgba(46,230,200,0.05)';
         ctx.fillRect(WALL_L, top, WALL_R - WALL_L, ROOM_H);
       }
       ctx.fillStyle = pal.text;
@@ -878,19 +939,22 @@
     }
     ctx.restore();
 
-    /* joystick overlay (screen space) */
+    /* joystick overlay (screen space, ghost while dragging) */
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     if (joy && state === 'playing') {
-      ctx.strokeStyle = 'rgba(174,184,232,0.8)'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(joy.ax, joy.ay, 46, 0, Math.PI * 2); ctx.stroke();
-      ctx.fillStyle = 'rgba(124,92,252,0.85)';
-      var jd = Math.hypot(joy.dx, joy.dy), jc = Math.min(jd, 46);
-      var jx = jd ? joy.ax + joy.dx / jd * jc : joy.ax;
-      var jy = jd ? joy.ay + joy.dy / jd * jc : joy.ay;
+      ctx.strokeStyle = 'rgba(251,245,230,0.75)'; ctx.lineWidth = 3;
+      ctx.fillStyle = 'rgba(13,43,46,0.25)';
+      ctx.beginPath(); ctx.arc(joy.sx, joy.sy, 46, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = 'rgba(255,107,94,0.9)';
+      var jdx = joy.dx * viewS, jdy = joy.dy * viewS;
+      var jd = Math.hypot(jdx, jdy), jc = Math.min(jd, 46);
+      var jx = jd ? joy.sx + jdx / jd * jc : joy.sx;
+      var jy = jd ? joy.sy + jdy / jd * jc : joy.sy;
       ctx.beginPath(); ctx.arc(jx, jy, 19, 0, Math.PI * 2); ctx.fill();
     }
     if (zapFlash > 0) {
       ctx.fillStyle = 'rgba(255,84,112,' + Math.min(0.4, zapFlash) + ')';
-      ctx.fillRect(0, 0, W, VIEW_H);
+      ctx.fillRect(0, 0, viewPxW, viewPxH);
     }
   }
 
@@ -900,6 +964,7 @@
         state === 'playing') e.preventDefault();
     keys[e.code] = true;
     if (e.repeat) return;
+    if (e.code === 'Escape' && fsElement()) return; /* Esc leaves fullscreen, no pause */
     if (e.code === 'KeyM') toggleMute();
     if (state === 'playing') {
       if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') tryDash();
@@ -913,25 +978,16 @@
   window.addEventListener('keyup', function (e) { keys[e.code] = false; });
   window.addEventListener('blur', function () { keys = {}; joy = null; if (state === 'playing') pauseGame(); });
 
-  function canvasPos(e) {
-    var rect = canvas.getBoundingClientRect();
-    return {
-      x: (e.clientX - rect.left) / rect.width * W,
-      y: (e.clientY - rect.top) / rect.height * VIEW_H
-    };
-  }
   canvas.addEventListener('pointerdown', function (e) {
     ensureAudio();
     if (state !== 'playing') return;
-    var p = canvasPos(e);
-    joy = { ax: p.x, ay: p.y, dx: 0, dy: 0, id: e.pointerId };
+    joy = { sx: e.clientX, sy: e.clientY, dx: 0, dy: 0, id: e.pointerId };
     try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ }
     e.preventDefault();
   });
   canvas.addEventListener('pointermove', function (e) {
     if (!joy || e.pointerId !== joy.id) return;
-    var p = canvasPos(e);
-    joy.dx = p.x - joy.ax; joy.dy = p.y - joy.ay;
+    joy.dx = (e.clientX - joy.sx) / viewS; joy.dy = (e.clientY - joy.sy) / viewS;
   });
   function endJoy(e) { if (joy && e.pointerId === joy.id) joy = null; }
   canvas.addEventListener('pointerup', endJoy);
@@ -952,7 +1008,12 @@
   });
   $('btn-pause').addEventListener('click', function () { ensureAudio(); pauseGame(); });
   els.btnSound.addEventListener('click', function () { ensureAudio(); toggleMute(); });
-  els.btnDash.addEventListener('click', function () { ensureAudio(); tryDash(); });
+  els.btnDash.addEventListener('pointerdown', function (e) {
+    e.preventDefault(); ensureAudio(); tryDash();
+  });
+  els.btnDash.addEventListener('click', function (e) {
+    if (e.detail === 0) { ensureAudio(); tryDash(); } /* keyboard activation */
+  });
   els.ovMain.addEventListener('click', function () {
     ensureAudio();
     if (state === 'paused') resumeGame();
@@ -965,6 +1026,33 @@
     showStart();
   });
   window.addEventListener('pewplay-theme', draw);
+
+  /* ---------- fullscreen: red button in the game, menu included.
+     iPhone Safari has no element fullscreen: the button stays hidden.
+     If the request is refused (iframe without allowfullscreen) it hides. ---------- */
+  var btnFs = $('btn-fullscreen');
+  function fsElement() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  function fsSupported() {
+    var el = document.documentElement;
+    return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+              (el.requestFullscreen || el.webkitRequestFullscreen));
+  }
+  function syncFs() { btnFs.setAttribute('aria-label', fsElement() ? 'Exit fullscreen' : 'Enter fullscreen'); }
+  if (!fsSupported()) btnFs.classList.add('hidden');
+  document.addEventListener('fullscreenchange', function () { syncFs(); resize(); });
+  document.addEventListener('webkitfullscreenchange', function () { syncFs(); resize(); });
+  btnFs.addEventListener('click', function () {
+    ensureAudio();
+    try {
+      var pr;
+      if (fsElement()) pr = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen();
+      else {
+        var el = document.documentElement;
+        pr = el.requestFullscreen ? el.requestFullscreen() : el.webkitRequestFullscreen();
+      }
+      if (pr && pr.catch) pr.catch(function () { btnFs.classList.add('hidden'); });
+    } catch (err) { btnFs.classList.add('hidden'); }
+  });
 
   /* ---------- main loop ---------- */
   var lastTs = 0, acc = 0;
@@ -982,9 +1070,9 @@
       }
     } else if (state === 'start') {
       trapTime += dt * 0.6;               // gentle idle motion behind start art
-      camY = clampCam(TOTAL_H - VIEW_H - 500 + Math.sin(trapTime * 0.14) * 420);
+      camY = clampCam(TOTAL_H - viewH - 500 + Math.sin(trapTime * 0.14) * 420);
       player.x = 360 + Math.sin(trapTime * 0.5) * 90;
-      player.y = camY + VIEW_H * 0.62;
+      player.y = camY + viewH * 0.62;
       player.face = -Math.PI / 2 + Math.cos(trapTime * 0.5) * 0.5;
       player.legPhase += dt * 9;
     }
@@ -1014,7 +1102,7 @@
     score = 850; zaps = 2; elapsed = 96; trapTime = 7.3;
     PICKUPS.forEach(function (pk) { if (pk.room < r) collected[pk.id] = true; });
     invuln = 30;
-    camY = clampCam(player.y - VIEW_H * 0.58);
+    camY = clampCam(player.y - viewH * 0.58);
     log('Room ' + r + ' of 12 — ' + ROOM_DEFS[r - 1].name + '.');
     banner('Room ' + r + ' — ' + ROOM_DEFS[r - 1].name);
     updateHud(); draw();
@@ -1037,7 +1125,7 @@
         return { n: i + 1, name: d.name, top: roomTop(i + 1), bottom: roomBottom(i + 1), gate: gateY(i + 1) };
       }),
       goal: GOAL, start: START_POS, totalH: TOTAL_H,
-      teleport: function (x, y) { player.x = x; player.y = y; camY = clampCam(y - VIEW_H * 0.58); },
+      teleport: function (x, y) { player.x = x; player.y = y; camY = clampCam(y - viewH * 0.58); },
       setInvuln: function (s) { invuln = s; },
       dash: tryDash,
       start: function (m) { startRun(m || mode, false); }
@@ -1045,6 +1133,7 @@
   };
 
   paintSoundBtn();
+  resize();
   showStart();
   requestAnimationFrame(frame);
 })();

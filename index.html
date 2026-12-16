@@ -3,60 +3,68 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#10142e">
+  <meta name="theme-color" content="#0d2b2e">
   <title>Web Crawler</title>
   <script src="ui/pewplay-theme.js"></script>
   <link rel="stylesheet" href="ui/pewplay-ui.css">
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ui/pewplay-estetica.css">
 </head>
 <body>
+  <!-- Web Crawler: silk-and-server teal corridor, coral spider bot.
+       Zero bars: mode panel top-left, big score top-centre, red
+       fullscreen + pause/sound top-right (fullscreen also in the menu).
+       Drag anywhere for the floating joystick; a ghost DASH button
+       shows only on touch screens. Single player, no ping. -->
   <main id="app">
-    <section id="play" class="hidden" aria-label="Web Crawler game">
-      <header id="head">
-        <div class="stat"><span class="stat-label">Room</span><span id="stat-room" class="stat-value">1/12</span></div>
-        <div class="stat"><span class="stat-label">Score</span><span id="stat-score" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">Shards ◆</span><span id="stat-shards" class="stat-value">0</span></div>
-        <div class="stat"><span class="stat-label">Time</span><span id="stat-time" class="stat-value">0:00</span></div>
-        <div class="stat"><span class="stat-label">Zaps ✕</span><span id="stat-zaps" class="stat-value">0</span></div>
-        <div class="topbar">
-          <button id="btn-pause" class="pp-iconbtn" type="button" aria-label="Pause">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
-          </button>
-          <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
-          </button>
-        </div>
-      </header>
-      <div id="stage">
-        <canvas id="game" width="720" height="960" role="img" aria-label="A neon server corridor seen from above. Your round spider bot with a coral scarf crawls upward through twelve guarded rooms toward a glowing missing page. Each room has moving laser traps with their own shape: spinning fan beams, dashed expanding rings, striped sliding bars, a dotted wave with a moving gap, orbiting diamonds, blinking beams that warn before they fire, and pulsing dot grids. Crossing a green checkpoint gate saves your place; touching a laser zaps you back to it. Collect data shards and rare stars, and use a silk dash to slip through tight gaps."></canvas>
-        <div id="banner" class="hidden" aria-hidden="true"></div>
-      </div>
-      <div id="controls">
-        <div id="dash-box">
-          <span id="dash-label">Silk dash</span>
-          <div id="dash-meter" aria-hidden="true"><div id="dash-fill"></div></div>
-        </div>
-        <button id="btn-dash" class="pp-btn primary" type="button">Dash! (Space)</button>
-      </div>
-      <p id="log" aria-live="polite">Crawl up. Mind the lasers.</p>
-      <p id="hint">Move with <strong>arrow keys / WASD</strong> or <strong>drag</strong> anywhere (floating joystick). <strong>Space</strong> fires a <strong>silk dash</strong>: fast and untouchable for a blink, then it recharges. Cross a <strong>✓ checkpoint gate</strong> to save your place — a laser zap sends you back to it and costs points. <strong>◆ shards</strong> pay +50, rare <strong>★ stars</strong> +150. Blinking beams flash a dashed warning before they fire. <strong>Esc</strong> pauses, <strong>M</strong> sound.</p>
-    </section>
+    <canvas id="game" role="img" aria-label="A teal server corridor seen from above. Your round coral spider bot with a teal scarf crawls upward through twelve guarded rooms toward a glowing missing page. Each room has moving laser traps with their own shape: spinning fan beams, dashed expanding rings, striped sliding bars, a dotted wave with a moving gap, orbiting diamonds, blinking beams that warn before they fire, and pulsing dot grids. Crossing a green checkpoint gate saves your place; touching a laser zaps you back to it. Collect data shards and rare stars, and use a silk dash to slip through tight gaps."></canvas>
+
+    <div id="hud-mode" class="hidden">
+      <div class="mode-name" id="hud-mode-name">Classic</div>
+      <div class="mode-sub" id="hud-mode-sub">Room 1 — First Ping</div>
+    </div>
+
+    <div id="scoreboard" class="hidden" aria-live="off">
+      <div class="sb-bar"><i></i><i></i></div>
+      <div class="sb-label">SCORE</div>
+      <div class="sb-score" id="sb-score">0</div>
+      <div class="sb-sub" id="sb-sub">Room <b>1/12</b> · ◆ <b>0</b> · <b>0:00</b> · ✕ <b>0</b></div>
+    </div>
+
+    <div class="topbar">
+      <button id="btn-fullscreen" class="pp-iconbtn" type="button" aria-label="Enter fullscreen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <button id="btn-pause" class="pp-iconbtn hidden" type="button" aria-label="Pause">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>
+      </button>
+      <button id="btn-sound" class="pp-iconbtn" type="button" aria-label="Sound on" aria-pressed="true">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path class="wave" d="M16 8.5a5 5 0 0 1 0 7" fill="none" stroke-width="2" stroke-linecap="round"/></svg>
+      </button>
+    </div>
+
+    <div id="banner" class="hidden" aria-hidden="true"></div>
+    <p id="log" class="hidden" aria-live="polite">Crawl up. Mind the lasers.</p>
+
+    <div id="dash-box" class="hidden" aria-hidden="true">
+      <span id="dash-label">Silk dash</span>
+      <div id="dash-meter"><div id="dash-fill"></div></div>
+    </div>
+    <button id="btn-dash" class="hidden" type="button" aria-label="Silk dash">DASH</button>
 
     <section id="start" class="pp-start" aria-labelledby="start-title">
       <div class="pp-start-inner">
         <header class="pp-start-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><g stroke="#2ee6c8" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M18 22 L8 14 M17 27 L6 27 M18 32 L8 40 M34 22 L44 14 M35 27 L46 27 M34 32 L44 40"/></g><circle cx="26" cy="27" r="10" fill="#7c5cfc"/><circle cx="22.5" cy="25" r="2" fill="#fff"/><circle cx="29.5" cy="25" r="2" fill="#fff"/><path d="M17 33 q9 6 18 0 l-2 6 q-7 4 -14 0z" fill="#ff6b5e"/><path d="M26 17 v-6" stroke="#ffe45e" stroke-width="2.4" stroke-linecap="round"/><path d="M26 5l1.1 2.4 2.6.4-1.9 1.8.5 2.6-2.3-1.2-2.3 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#ffe45e"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="12" fill="#0d2b2e"/><g stroke="#2ee6c8" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M18 22 L8 14 M17 27 L6 27 M18 32 L8 40 M34 22 L44 14 M35 27 L46 27 M34 32 L44 40"/></g><circle cx="26" cy="27" r="10" fill="#ff6b5e"/><circle cx="22.5" cy="25" r="2" fill="#fff"/><circle cx="29.5" cy="25" r="2" fill="#fff"/><circle cx="22.5" cy="24.4" r=".9" fill="#17303e"/><circle cx="29.5" cy="24.4" r=".9" fill="#17303e"/><path d="M17 33 q9 6 18 0 l-2 6 q-7 4 -14 0z" fill="#0e7c6b"/><path d="M26 17 v-6" stroke="#ffb020" stroke-width="2.4" stroke-linecap="round"/><path d="M26 5l1.1 2.4 2.6.4-1.9 1.8.5 2.6-2.3-1.2-2.3 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#ffe45e"/></svg>
           <div>
             <h1 id="start-title" class="pp-start-title">Web Crawler</h1>
-            <p class="pp-start-lead">A page has gone missing deep inside the network. You are the little spider bot sent to fetch it — twelve laser-guarded rooms stand in your way.</p>
+            <p class="pp-start-lead">A page has gone missing deep inside the network. You are the little coral spider bot sent to fetch it — twelve laser-guarded rooms stand in your way. Drag anywhere to steer with the floating joystick (or use WASD / arrow keys); Space, double-click or the DASH button fires a silk dash that makes you untouchable for a blink. The red button top-right is fullscreen.</p>
           </div>
         </header>
         <div class="pp-modes">
           <article class="pp-mode">
-            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 10 480 130" aria-hidden="true"><rect width="480" height="150" fill="#10142e"/><g stroke="#232a52" stroke-width="2"><path d="M0 40h480M0 80h480M0 120h480M80 0v150M200 0v150M320 0v150M440 0v150"/></g><g stroke="#ff5470" stroke-width="7" stroke-linecap="round"><path d="M120 75 L40 20 M120 75 L200 130 M120 75 L200 20 M120 75 L40 130"/></g><circle cx="120" cy="75" r="13" fill="#39406e"/><circle cx="120" cy="75" r="6" fill="#ff5470"/><circle cx="330" cy="75" r="52" fill="none" stroke="#b18cff" stroke-width="6" stroke-dasharray="14 10"/><circle cx="330" cy="75" r="30" fill="none" stroke="#b18cff" stroke-width="5" stroke-dasharray="10 8" opacity=".65"/><g stroke="#2ee6c8" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M222 92 L208 82 M221 99 L206 99 M222 106 L208 116 M246 92 L260 82 M247 99 L262 99 M246 106 L260 116"/></g><circle cx="234" cy="99" r="14" fill="#7c5cfc"/><circle cx="229" cy="96" r="2.6" fill="#fff"/><circle cx="239" cy="96" r="2.6" fill="#fff"/><path d="M221 108 q13 8 26 0 l-3 8 q-10 5 -20 0z" fill="#ff6b5e"/><path d="M425 42l12 12-12 12-12-12z" fill="#ffe45e"/><path d="M60 118l3 6.4 7 .9-5.1 4.8 1.3 6.9-6.2-3.4-6.2 3.4 1.3-6.9-5.1-4.8 7-.9z" fill="#ffe45e"/></svg>
+            <svg class="pp-mode-art" preserveAspectRatio="xMidYMid slice" viewBox="0 10 480 130" aria-hidden="true"><rect width="480" height="150" fill="#0d2b2e"/><g stroke="#1d4f4f" stroke-width="2"><path d="M0 40h480M0 80h480M0 120h480M80 0v150M200 0v150M320 0v150M440 0v150"/></g><g stroke="#ff5470" stroke-width="7" stroke-linecap="round"><path d="M120 75 L40 20 M120 75 L200 130 M120 75 L200 20 M120 75 L40 130"/></g><circle cx="120" cy="75" r="13" fill="#1a4a4d"/><circle cx="120" cy="75" r="6" fill="#ff5470"/><circle cx="330" cy="75" r="52" fill="none" stroke="#6ec6e8" stroke-width="6" stroke-dasharray="14 10"/><circle cx="330" cy="75" r="30" fill="none" stroke="#6ec6e8" stroke-width="5" stroke-dasharray="10 8" opacity=".65"/><g stroke="#2ee6c8" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M222 92 L208 82 M221 99 L206 99 M222 106 L208 116 M246 92 L260 82 M247 99 L262 99 M246 106 L260 116"/></g><circle cx="234" cy="99" r="14" fill="#ff6b5e"/><circle cx="229" cy="96" r="2.6" fill="#fff"/><circle cx="239" cy="96" r="2.6" fill="#fff"/><path d="M221 108 q13 8 26 0 l-3 8 q-10 5 -20 0z" fill="#0e7c6b"/><path d="M425 42l12 12-12 12-12-12z" fill="#ffe45e"/><path d="M60 118l3 6.4 7 .9-5.1 4.8 1.3 6.9-6.2-3.4-6.2 3.4 1.3-6.9-5.1-4.8 7-.9z" fill="#ffe45e"/></svg>
             <h2 class="pp-mode-title">Twelve rooms, one missing page</h2>
-            <p class="pp-mode-text"><strong>Gentle</strong>: traps crawl at 0.7× speed and zaps cost less. <strong>Classic</strong>: the standard crawl. <strong>Overdrive ×1.5</strong>: traps at 1.25× speed, score and a half.</p>
+            <p class="pp-mode-text"><strong>Gentle</strong>: traps crawl at 0.7× speed and zaps cost less. <strong>Classic</strong>: the standard crawl. <strong>Overdrive ×1.5</strong>: traps at 1.25× speed, score and a half. Cross each green checkpoint gate to save your place; ◆ shards pay +50, rare ★ stars +150.</p>
             <div class="pp-seg" role="group" aria-label="Mode">
               <button type="button" data-mode="gentle">Gentle</button>
               <button type="button" data-mode="classic">Classic</button>
@@ -73,7 +81,7 @@
     <div id="overlay" class="pp-overlay hidden">
       <div class="pp-panel" role="dialog" aria-labelledby="ov-name">
         <div class="pp-head">
-          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="14" fill="#10142e"/><g stroke="#2ee6c8" stroke-width="2.4" stroke-linecap="round" fill="none"><path d="M18 22 L8 14 M17 27 L6 27 M18 32 L8 40 M34 22 L44 14 M35 27 L46 27 M34 32 L44 40"/></g><circle cx="26" cy="27" r="10" fill="#7c5cfc"/><circle cx="22.5" cy="25" r="2" fill="#fff"/><circle cx="29.5" cy="25" r="2" fill="#fff"/><path d="M17 33 q9 6 18 0 l-2 6 q-7 4 -14 0z" fill="#ff6b5e"/></svg>
+          <svg class="pp-icon" viewBox="0 0 52 52" aria-hidden="true"><rect width="52" height="52" rx="12" fill="#0d2b2e"/><g stroke="#2ee6c8" stroke-width="2.6" stroke-linecap="round" fill="none"><path d="M18 22 L8 14 M17 27 L6 27 M18 32 L8 40 M34 22 L44 14 M35 27 L46 27 M34 32 L44 40"/></g><circle cx="26" cy="27" r="10" fill="#ff6b5e"/><circle cx="22.5" cy="25" r="2" fill="#fff"/><circle cx="29.5" cy="25" r="2" fill="#fff"/><circle cx="22.5" cy="24.4" r=".9" fill="#17303e"/><circle cx="29.5" cy="24.4" r=".9" fill="#17303e"/><path d="M17 33 q9 6 18 0 l-2 6 q-7 4 -14 0z" fill="#0e7c6b"/><path d="M26 17 v-6" stroke="#ffb020" stroke-width="2.4" stroke-linecap="round"/><path d="M26 5l1.1 2.4 2.6.4-1.9 1.8.5 2.6-2.3-1.2-2.3 1.2.5-2.6-1.9-1.8 2.6-.4z" fill="#ffe45e"/></svg>
           <div id="ov-title" class="pp-eyebrow"></div>
           <h2 id="ov-name" class="pp-title"></h2>
         </div>
@@ -88,6 +96,5 @@
     </div>
   </main>
   <script src="game.js"></script>
-  <script src="ui/pewplay-estetica.js"></script>
 </body>
 </html>
